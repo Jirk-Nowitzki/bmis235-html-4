@@ -1,0 +1,418 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Study Buddy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a "tape" strip of live-ish market figures on top, then one tabbed workspace.
+   Each term is tied to a dated headline so the definition has a place to live in memory. */
+:root{
+  --bg:#EDF1F5; --surface:#FFFFFF; --ink:#0E1A2B; --muted:#56657A; --line:#D3DCE6;
+  --accent:#0A7A5F; --accent-ink:#FFFFFF; --accent-soft:#DFF2EA; --warn:#A45A06; --warn-soft:#FBEBD3;
+  --down:#B3261E; --down-soft:#FBE3E1; --strip:#0E1A2B; --strip-ink:#DCE5F0;
+  --f-display:"Bricolage Grotesque","Inter",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A111B; --surface:#121C2B; --ink:#E4ECF5; --muted:#8C9DB3; --line:#223248;
+  --accent:#3FD3A5; --accent-ink:#05231A; --accent-soft:#12372E; --warn:#F2B95B; --warn-soft:#3A2B10;
+  --down:#FF8A80; --down-soft:#3B1816; --strip:#060C14; --strip-ink:#C9D6E6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A111B; --surface:#121C2B; --ink:#E4ECF5; --muted:#8C9DB3; --line:#223248;
+  --accent:#3FD3A5; --accent-ink:#05231A; --accent-soft:#12372E; --warn:#F2B95B; --warn-soft:#3A2B10;
+  --down:#FF8A80; --down-soft:#3B1816; --strip:#060C14; --strip-ink:#C9D6E6; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--f-body);margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:920px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+.tape{background:var(--strip);color:var(--strip-ink);font:500 12.5px/1 var(--f-mono);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+.tape .wrap{display:flex;gap:6px 22px;flex-wrap:wrap;padding-block:11px;align-items:center}
+.tape b{font-weight:500;opacity:.65;margin-right:6px}
+.tape .up{color:#58E0B0}.tape .dn{color:#FF9A92}
+.tape .when{margin-left:auto;opacity:.6}
+header.top{padding-block:28px 8px}
+h1{font:700 clamp(2rem,6vw,3rem)/1.02 var(--f-display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{color:var(--muted);margin:10px 0 0;max-width:60ch}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-block:16px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:500;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+main{padding-block:22px 64px;display:grid;gap:16px}
+section[hidden]{display:none}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.sp{justify-content:space-between}
+.muted{color:var(--muted)} .mono{font-family:var(--f-mono)}
+.lbl{font:500 11.5px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.bad{color:var(--down)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.chip{display:inline-block;background:var(--accent-soft);color:var(--accent);border:0;border-radius:6px;padding:1px 8px;font-weight:600;cursor:pointer}
+.tag{font:500 11px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:5px;padding:4px 6px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.stat .n{font:600 1.7rem/1.1 var(--f-display)}
+
+/* headlines */
+.feed{display:grid;gap:12px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:10px;min-width:0}
+.item p{margin:0}
+.src{font:400 12.5px/1.3 var(--f-mono);color:var(--muted)}
+.def{background:var(--accent-soft);border-radius:8px;padding:12px 14px;display:grid;gap:6px}
+[hidden]{display:none!important}
+.def b{font-family:var(--f-display);font-size:1.05rem}
+.hook{color:var(--warn);font-weight:500}
+.eq,.eqq{font-family:var(--f-mono);font-size:.86rem;white-space:pre-line;background:var(--bg);border-radius:6px;padding:8px 10px;overflow-wrap:anywhere}
+.eqq{background:transparent;padding:0}
+.tie{color:var(--muted);font-size:.93rem;margin:0}
+.now .txt.eq{background:var(--bg)}
+
+/* flashcard */
+.card{min-height:290px;display:grid;place-items:center;text-align:center;padding:26px;cursor:pointer;border-radius:14px;border:1px solid var(--line);background:var(--surface);width:100%}
+.card .term{font:700 clamp(1.7rem,6vw,2.6rem)/1.1 var(--f-display);text-wrap:balance}
+.card .back{display:grid;gap:12px;text-align:left;max-width:60ch;margin-inline:auto}
+.card .back .t{font:700 1.2rem var(--f-display)}
+.card .tip{font-size:.8rem;color:var(--muted);margin-top:14px}
+.progress{height:6px;background:var(--line);border-radius:4px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent)}
+
+/* quiz */
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;cursor:pointer;font-weight:500}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt.ok{background:var(--accent-soft);border-color:var(--accent)}
+.opt.no{background:var(--down-soft);border-color:var(--down)}
+blockquote{margin:0;padding:12px 14px;border-left:3px solid var(--warn);background:var(--warn-soft);border-radius:0 8px 8px 0}
+
+/* forms + audio */
+.form{display:grid;gap:12px}
+label{display:grid;gap:5px;font-weight:500;font-size:.92rem}
+input[type=text],textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+textarea{min-height:84px;resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.mine{display:grid;gap:8px}
+.mine .it{display:grid;gap:4px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--surface);min-width:0}
+.now{display:grid;gap:8px;min-height:150px;align-content:center}
+.now .big{font:700 clamp(1.5rem,5vw,2.2rem)/1.1 var(--f-display)}
+.now .txt{font-size:1.05rem;max-width:62ch}
+.queue{display:flex;flex-wrap:wrap;gap:6px}
+.queue button{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer;font-size:.85rem}
+.queue button.cur{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:.9rem;z-index:20}
+.foot{color:var(--muted);font-size:.85rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="tape" aria-label="Market snapshot from Nov 13, 2026">
+  <div class="wrap">
+    <span><b>S&amp;P 500</b><span class="dn">▼ −0.4%</span></span>
+    <span><b>NASDAQ</b><span class="dn">▼ −0.9%</span></span>
+    <span><b>10Y UST</b>5.15% <span class="up">▲ +5 bp</span></span>
+    <span><b>DOW</b><span class="up">▲ +0.1%</span></span>
+    <span><b>BRENT</b>$95.84</span>
+    <span class="when">Nov 13, 2026 close · AP</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Study <em>Buddy</em></h1>
+    <p class="sub">I struggle with memorization with particular topics such as finance, because it is only in class examples. I often do not find real examples of how they apply to me right now. I also found that I want to incorporate listening more outside of class to help me retain the knowledge through other means either than just reading.</p>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Study modes">
+    <button role="tab" data-tab="news">In the news</button>
+    <button role="tab" data-tab="cards">Flashcards</button>
+    <button role="tab" data-tab="quiz">Quiz</button>
+    <button role="tab" data-tab="listen">Listen</button>
+    <button role="tab" data-tab="mine">My terms</button>
+  </nav>
+
+  <main>
+    <div class="stats" id="stats"></div>
+    <section id="v-news" class="feed" hidden></section>
+    <section id="v-cards" hidden></section>
+    <section id="v-quiz" hidden></section>
+    <section id="v-listen" hidden></section>
+    <section id="v-mine" hidden></section>
+    <p class="foot">Terms come from your Chapter 8 and Chapter 9 review sheets. Headlines are paraphrased from market wraps published Aug–Nov 2026 and shown with source and date. The connection line under each is my own link to the concept, not a claim from the article. Market figures are a snapshot, not live quotes. Progress and custom terms are saved in this browser only. For study, not investment advice.</p>
+  </main>
+</div>
+
+<script>
+/* ---------- data ---------- */
+var SEED=[
+{id:"c8-cb",term:"Capital budgeting (project evaluation)",cat:"Ch 8 · Basics",def:"Deciding which projects a firm should invest in. Resources are limited, so managers must measure how much value each project adds for shareholders. Every method is judged on three things: amount, timing and risk.",hook:"Amount, Timing, Risk.",
+ news:[{date:"2026-11-09",src:"investingLive",text:"Morgan Stanley sees $3.4 trillion in hyperscaler spending through 2028.",tie:"Each data-center build behind that number is a capital budgeting decision: how much cash goes out, when the cash comes back, and how risky it is."}]},
+{id:"c8-npv",term:"Net present value (NPV)",cat:"Ch 8 · NPV & IRR",def:"Discount every cash flow back to time 0 at the required rate of return, then add them up. The result is the dollar value a project adds to the firm. It uses amount, timing and risk, so it is the dominant method. If another method disagrees with it, follow NPV.",eq:"NPV > 0: accept (creates value)\nNPV < 0: reject (destroys value)",eqSay:"If N P V is greater than zero, accept the project, because it creates value. If it is less than zero, reject it, because it destroys value.",how:"On the calculator, enter the cash flows in the CF function, press NPV, enter the required return, then press CPT.",hook:"NPV is the scoreboard. Positive wins.",news:[{date:"2026-11-13",src:"AP via AJC",text:"The 10-year Treasury yield rose to 5.15% from 5.10%, and economists widely expect another Fed rate hike in December.",tie:"Rising rates mean higher discount rates. Recompute an NPV at a higher required return and a long-lived project's NPV shrinks, and can flip below zero."}]},
+{id:"c8-rr",term:"Required rate of return (discount rate)",cat:"Ch 8 · NPV & IRR",def:"The return a project must earn to pay for its risk. It is the rate used to discount cash flows in NPV, and the hurdle that IRR is compared against. Riskier project, higher required return.",hook:"Risk sets the bar.",
+ news:[{date:"2026-09-21",src:"E*TRADE weekly recap",text:"Long-term Treasury yields reached their highest in nearly two decades, with the 10-year topping 5%.",tie:"Required returns start from market rates like these. A higher discount rate shrinks the present value of future cash flows, so NPVs fall."},{date:"2026-08-07",src:"The Next Web",text:"Alphabet sold $25 billion of bonds in ten pieces maturing in 2 to 40 years. The longest bond's yield premium over Treasuries started at 1.55 percentage points and settled at 1.3.",tie:"Lenders ask for the risk-free Treasury rate plus a premium for risk. That is the required-return idea: the riskier or longer the commitment, the higher the return demanded."}]},
+{id:"c8-irr",term:"Internal rate of return (IRR)",cat:"Ch 8 · NPV & IRR",def:"The discount rate that makes NPV equal zero. It is the rate of return a project earns, assuming every cash flow is reinvested at the IRR itself. Compare it with the required return: higher means accept, lower means reject.",eq:"IRR > required return: accept\nIRR < required return: reject",eqSay:"If I R R is greater than the required return, accept. If it is lower, reject.",how:"By formula, try discount rates until NPV equals zero. On the calculator, enter the cash flows and press IRR. You do not enter a required return.",hook:"IRR is the rate where NPV hits zero.",news:[]},
+{id:"c8-irrlim",term:"IRR limitations",cat:"Ch 8 · NPV & IRR",def:"Three problems. One, it is a ratio, so it ignores project size and cannot rank mutually exclusive projects. Two, unconventional cash flows can produce more than one IRR. Three, assuming every cash flow is reinvested at the IRR is unrealistic.",hook:"Ratio, Multiple, Reinvestment.",news:[]},
+{id:"c8-multi",term:"Multiple IRRs (unconventional cash flows)",cat:"Ch 8 · NPV & IRR",def:"When the signs of the cash flows change more than once, such as outflow, then inflow, then outflow again, the NPV equation can have more than one solution. You get several IRRs and no clear answer.",hook:"Each sign flip can add another IRR.",news:[]},
+{id:"c8-mirr",term:"MIRR (modified IRR)",cat:"Ch 8 · NPV & IRR",def:"The fix for the multiple-IRR problem. Move cash flows along the timeline until the signs change only once, so there is a single IRR. It is not perfect, because the moving uses the required rate of return, which a regular IRR does not need.",hook:"Reshape the timeline, get one answer.",news:[]},
+{id:"c8-pi",term:"Profitability index (PI)",cat:"Ch 8 · Other methods",def:"The present value of future cash flows divided by the initial cost. Compare it with 1: above 1 means accept, below 1 means reject. It agrees with NPV on accept or reject, but as a ratio it ignores project size and cannot rank mutually exclusive projects.",eq:"PI = PV of future cash flows / initial cost\nPI > 1: accept",eqSay:"P I equals the present value of future cash flows, divided by the initial cost. If P I is greater than one, accept.",hook:"NPV subtracts the cost. PI divides by it.",news:[]},
+{id:"c8-payback",term:"Payback period",cat:"Ch 8 · Other methods",def:"How long it takes to earn back the original investment. Accept if it is shorter than a threshold. It is the wrong method for four reasons.",how:"It ignores cash flows after the payback date. It ignores the timing of cash flows. It ignores risk. And the threshold is arbitrary.",hook:"Four sins: after, timing, risk, arbitrary.",news:[]},
+{id:"c8-aar",term:"Average accounting return (AAR)",cat:"Ch 8 · Other methods",def:"The net income a project generates on average per dollar of assets. Accept if it is above a threshold. It is the wrong method because it uses accounting income instead of cash flow, ignores timing and risk, and the threshold is arbitrary. For asset efficiency, the asset turnover ratio from chapter 3 is better.",hook:"Accounting income is not cash.",news:[]},
+{id:"c8-mutex",term:"Mutually exclusive projects",cat:"Ch 8 · Other methods",def:"Projects where choosing one means rejecting the others. Rank them by NPV, which shows dollar value. IRR and PI are ratios, so they miss project size and can rank the projects wrongly.",hook:"Pick the biggest NPV, not the highest percentage.",news:[]},
+
+{id:"c9-cffa",term:"Cash flow from assets (CFFA)",cat:"Ch 9 · Cash flows",def:"The cash a project generates from using its assets, and the cash flow we feed into NPV and IRR in chapter 9. Bondholders and shareholders financed the firm, so they want to know how the assets produce cash.",eq:"CFFA = Operating cash flow + Net capital spending + Change in net working capital",eqSay:"C F F A equals operating cash flow, plus net capital spending, plus change in net working capital.",how:"Work out CFFA for every point in time, enter the outflows as negatives into the calculator, then solve for NPV and IRR.",hook:"Three pieces: operate, buy, tie up cash.",news:[{date:"2026-08-07",src:"The Next Web",text:"Alphabet raised its 2026 capital budget to as much as $205 billion and, in July, posted its first negative free cash flow since its 2004 IPO.",tie:"When capital spending is large, cash flow from assets can turn negative in the early years, even for a large, established company. Later cash flows have to make up for it."}]},
+{id:"c9-ocf",term:"Operating cash flow (OCF)",cat:"Ch 9 · Cash flows",def:"Cash from day-to-day operations, realized when the firm sells goods or services. It is usually positive. There are three equivalent formulas, so use whichever matches what you are given.",eq:"OCF = EBIT + Depreciation − Tax\nOCF = Net income + Depreciation (no interest expense)\nOCF = (Sales − Costs)(1 − tax rate) + Depreciation × tax rate",eqSay:"Three ways. First, E B I T plus depreciation minus tax. Second, net income plus depreciation, when there is no interest expense. Third, sales minus costs, times one minus the tax rate, plus depreciation times the tax rate.",hook:"Add depreciation back. It is a paper cost, not cash.",news:[]},
+{id:"c9-ebit",term:"EBIT and tax",cat:"Ch 9 · Cash flows",def:"Earnings before interest and taxes is what is left of sales after variable cost, fixed cost and depreciation. Sales is units sold times price. Variable cost is units sold times cost per unit. Tax is EBIT times the tax rate.",eq:"EBIT = Sales − Variable cost − Fixed cost − Depreciation\nSales = units × price\nVariable cost = units × variable cost per unit\nTax = EBIT × tax rate",eqSay:"E B I T equals sales minus variable cost minus fixed cost minus depreciation. Sales is units times price. Variable cost is units times variable cost per unit. Tax is E B I T times the tax rate.",hook:"Start at sales, peel off costs, then tax.",
+ news:[{date:"2026-08-24",src:"AP via AJC",text:"Inflation has crept higher after the US imposed a wide range of tariffs globally.",tie:"A tariff on imported inputs raises the variable cost per unit, which lowers EBIT and operating cash flow."},{date:"2026-11-13",src:"AP via AJC",text:"Consumer inflation is well above 3%, and energy costs tied to the Iran conflict are feeding price increases broadly.",tie:"Higher energy and input prices raise variable cost per unit. Thinner margins mean lower EBIT and lower operating cash flow in your forecasts."}]},
+{id:"c9-dep",term:"Depreciation (straight-line and MACRS)",cat:"Ch 9 · Cash flows",def:"Depreciation is value loss, a cost to the firm that is tax-deductible. It costs no cash, but it lowers taxes, which is why it is added back in operating cash flow. Straight-line spreads the cost evenly. MACRS applies a set rate each year.",eq:"Straight-line: (Purchase price − Book salvage value) / Number of years\nMACRS: Purchase price × Rate for that year",eqSay:"Straight-line depreciation each year is purchase price minus book salvage value, divided by the number of years. M A C R S depreciation is purchase price times the rate for that year.",hook:"No cash leaves, but tax cash is saved.",news:[]},
+{id:"c9-ncs",term:"Net capital spending",cat:"Ch 9 · Cash flows",def:"The capital spent on property, plant and equipment at the start of the investment, which is a cash outflow. Plus the after-tax salvage value received at the end of the investment horizon, which is a cash inflow.",hook:"Buy it at the start. Sell it at the end.",news:[{date:"2026-11-17",src:"Fortune",text:"Mars plans about $1.4 billion in US manufacturing and operations in 2027, its largest single-year investment. Its CFO calls it a growth investment that should pay off a few years from now.",tie:"The up-front spending on plants and production lines is net capital spending, an outflow at the start. The payoff comes years later, which is why timing matters when you discount."}]},
+{id:"c9-atsv",term:"After-tax salvage value",cat:"Ch 9 · Cash flows",def:"What you keep after selling the equipment at the end. Sell above book value, and you over-claimed depreciation, so you pay back tax. Sell below book value, and you under-claimed it, so you get a tax credit. The final selling price comes from market supply and demand for similar equipment.",eq:"After-tax salvage = Selling price − (Selling price − Book value) × Tax rate\nBook value = Purchase price − Cumulative depreciation",eqSay:"After-tax salvage value equals the selling price, minus the selling price minus book value, times the tax rate. Book value is the purchase price minus cumulative depreciation.",hook:"Gain over book gets taxed. Loss under book gets a refund.",news:[]},
+{id:"c9-nwc",term:"Net working capital (NWC)",cat:"Ch 9 · Cash flows",def:"The capital used to support daily operations. Firms cannot turn production into cash instantly: inventories cost cash, and customer credit, meaning accounts receivable, costs cash too. Accounts payable add cash. The reserve you must hold is net working capital.",eq:"NWC = Current assets − Current liabilities",eqSay:"Net working capital equals current assets minus current liabilities.",hook:"Cash parked in inventory and IOUs.",news:[{date:"2026-11-04",src:"Data Center Dynamics (early Nov 2026)",text:"Microsoft's $25 billion bond offering listed working capital among its uses, alongside capital spending and share buybacks.",tie:"Working capital is a real use of funds because inventories and receivables tie up cash before it comes back."}]},
+{id:"c9-dnwc",term:"Change in NWC",cat:"Ch 9 · Cash flows",def:"Required NWC each period is a fixed percentage of sales. The cash flow is this period's requirement minus last period's, because earlier NWC is carried forward. At time 0 the NWC is usually given. At the end of the horizon the firm sells inventory, collects receivables and pays payables, so NWC is recovered and all the changes sum to zero.",eq:"Change in NWC = NWC this period − NWC last period",eqSay:"Change in N W C equals this period's N W C minus last period's N W C.",hook:"Only fund the difference. It all comes back at the end.",news:[]},
+{id:"c9-point",term:"Point estimation (the limitation)",cat:"Ch 9 · Risk analysis",def:"Our analysis gives one NPV and one IRR from one set of assumptions. The weakness is that we do not know how those numbers change when the inputs change. Scenario and sensitivity analysis fix that.",hook:"One answer, no sense of the range.",news:[]},
+{id:"c9-scen",term:"Scenario analysis",cat:"Ch 9 · Risk analysis",def:"Calculate NPV and IRR under a best case, a normal case and a worst case. It shows the range of outcomes instead of a single number.",hook:"Three stories: best, normal, worst.",
+ news:[{date:"2026-11-06",src:"LPL Research",text:"Oil fell sharply on hopes for easing US-Iran tensions, and Treasuries rose on a haven bid.",tie:"A project exposed to energy costs could be run under scenarios: tensions ease, stay flat, or flare up. Each gives its own NPV and IRR."},{date:"2026-11-13",src:"AP via AJC",text:"Nvidia's CEO resigned, and the company lost just under $600 billion in market value that week.",tie:"A sudden shock is the kind of thing a worst-case scenario is built for. Scenario analysis asks what NPV and IRR look like if the bad case happens."}]},
+{id:"c9-sens",term:"Sensitivity analysis",cat:"Ch 9 · Risk analysis",def:"Change one variable at a time, holding everything else constant, and see how NPV and IRR respond. It shows which input matters most.",hook:"One knob at a time.",
+ news:[{date:"2026-11-09",src:"E*TRADE (Sep 14) and investingLive (Nov 9)",text:"Oil traded above $100 in mid-September, and WTI crude was $86.05 on November 9.",tie:"That is a big swing in a single input. Hold sales and every other assumption fixed, change only the energy price, and watch how NPV moves."},{date:"2026-11-13",src:"AP via AJC",text:"Brent crude settled at $95.84 a barrel, versus about $72 in late February, before the Iran war began.",tie:"That is roughly a one-third move in one input. A sensitivity analysis changes that single assumption and leaves the rest alone."}]},
+{id:"c9-ration",term:"Capital rationing (soft vs. hard)",cat:"Ch 9 · Risk analysis",def:"Soft rationing means the limit on capital is temporary, often self-imposed. Hard rationing means capital will never be available for this project.",hook:"Soft is a budget you chose. Hard is a locked door.",
+ news:[{date:"2026-11-06",src:"LPL Research",text:"Investors debated AI financing concerns during the week of November 6.",tie:"When financing is harder to raise, firms face limits on capital. Whether the limit is a temporary internal cap or truly unavailable decides soft versus hard rationing."},{date:"2026-11-04",src:"Data Center Dynamics (early Nov 2026)",text:"Amazon, Microsoft, Oracle and Google were all raising debt or equity in early November, with Amazon expecting about $220 billion of capital spending this year.",tie:"When spending outruns internal cash, firms depend on outside capital. If lenders pull back, a temporary self-imposed limit could become one that is truly hard."}]}
+];
+var DAY=864e5, GAPS=[0,1,3,7,14];
+
+/* ---------- storage ---------- */
+var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+ set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+var custom=store.get("tt.custom",[]), prog=store.get("tt.prog",{});
+function saveCustom(){store.set("tt.custom",custom)} function saveProg(){store.set("tt.prog",prog)}
+function terms(){return SEED.concat(custom)}
+function byId(id){return terms().find(function(t){return t.id===id})}
+function isDue(t){var p=prog[t.id];return !p||p.due<=Date.now()}
+function grade(id,ok){var p=prog[id]||{box:0};p.box=ok?Math.min(p.box+1,4):0;p.due=Date.now()+GAPS[p.box]*DAY;prog[id]=p;saveProg()}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}return a}
+
+/* ---------- tiny DOM helper (text only, never markup) ---------- */
+function h(tag,props){var e=document.createElement(tag);props=props||{};
+ for(var k in props){if(k==="class")e.className=props[k];else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),props[k]);else if(k==="text")e.textContent=props[k];else e.setAttribute(k,props[k])}
+ for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;e.appendChild(typeof c==="string"?document.createTextNode(c):c)}return e}
+function clear(e){while(e.firstChild)e.removeChild(e.firstChild)}
+function toast(msg){var t=h("div",{class:"toast",role:"status",text:msg});document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
+function fmtDate(iso){if(!iso)return"";var d=new Date(iso+"T12:00:00");return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}
+function newsOf(t){return t.news||[]}
+function defBox(t){var d=h("div",{class:"def"},h("b",{text:t.term}),h("span",{text:t.def}));if(t.eq)d.appendChild(h("div",{class:"eq",text:t.eq}));if(t.how)d.appendChild(h("span",{text:t.how}));if(t.hook)d.appendChild(h("span",{class:"hook",text:t.hook}));return d}
+
+/* ---------- routing ---------- */
+var TABS=["news","cards","quiz","listen","mine"], current="news";
+function show(tab){if(TABS.indexOf(tab)<0)tab="news";current=tab;
+ TABS.forEach(function(t){document.getElementById("v-"+t).hidden=t!==tab});
+ document.querySelectorAll("nav.tabs button").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.tab===tab))});
+ if(tab!=="listen")audio.pause(true);
+ ({news:renderNews,cards:renderCards,quiz:renderQuizStart,listen:renderListen,mine:renderMine})[tab]();renderStats()}
+document.querySelectorAll("nav.tabs button").forEach(function(b){b.addEventListener("click",function(){location.hash=b.dataset.tab;show(b.dataset.tab)})});
+window.addEventListener("hashchange",function(){var t=location.hash.slice(1);if(t!==current)show(t)});
+
+function renderStats(){var el=document.getElementById("stats");clear(el);var all=terms();
+ var known=all.filter(function(t){return prog[t.id]&&prog[t.id].box>=3}).length, due=all.filter(isDue).length;
+ [["Terms",all.length],["Due now",due],["Known",known],["Yours",custom.length]].forEach(function(s){
+  el.appendChild(h("div",{class:"stat"},h("div",{class:"lbl",text:s[0]}),h("div",{class:"n mono",text:String(s[1])})))})}
+
+/* ---------- shared bits ---------- */
+function scopePool(scope){var all=terms();
+ if(scope==="due")return all.filter(isDue);if(scope==="custom")return custom.slice();
+ if(scope==="ch8"||scope==="ch9"){var p=scope==="ch8"?"Ch 8":"Ch 9";return all.filter(function(t){return (t.cat||"").indexOf(p)===0})}
+ return all}
+var SCOPES=[["all","All terms"],["ch8","Chapter 8: NPV, IRR and other methods"],["ch9","Chapter 9: Cash flows and risk"],["due","Due for review"],["custom","Only my terms"]];
+function newsQuote(n,showTie){return h("blockquote",null,h("div",{class:"src",text:fmtDate(n.date)+(n.src?" · "+n.src:"")}),h("div",{text:n.text}),showTie&&n.tie?h("div",{class:"tie",text:"Connection: "+n.tie}):null)}
+
+/* ---------- news ---------- */
+function renderNews(){var el=document.getElementById("v-news");clear(el);var items=[];
+ terms().forEach(function(t){newsOf(t).forEach(function(n){items.push({t:t,n:n})})});
+ items.sort(function(a,b){return (b.n.date||"")<(a.n.date||"")?-1:1});
+ el.appendChild(h("p",{class:"muted",text:"Real market headlines from this fall (last refreshed Nov 29, 2026), each linked to a concept from your Chapter 8 and 9 sheets. The connection line is my link between the news and the idea, not something the article said. Tap the term to see its definition."}));
+ items.forEach(function(it){var box=h("div",{hidden:"hidden"});
+  var chip=h("button",{class:"chip",text:it.t.term,"aria-expanded":"false",onclick:function(){var open=box.hidden;box.hidden=!open;chip.setAttribute("aria-expanded",String(open));
+    if(open){clear(box);box.appendChild(defBox(it.t))}}});
+  el.appendChild(h("article",{class:"item"},
+   h("div",{class:"src",text:fmtDate(it.n.date)+(it.n.src?" · "+it.n.src:"")}),
+   h("p",{text:it.n.text}),
+   it.n.tie?h("p",{class:"tie",text:"Connection: "+it.n.tie}):null,
+   h("div",{class:"row"},h("span",{class:"lbl",text:"Concept"}),chip,h("span",{class:"tag",text:it.t.cat||"Custom"})),box))});
+ if(!items.length)el.appendChild(h("p",{text:"No headlines yet."}))}
+
+/* ---------- flashcards ---------- */
+var fc={scope:"all",queue:[],i:0,flip:false};
+function fcBuild(){fc.queue=shuffle(scopePool(fc.scope));fc.i=0;fc.flip=false}
+function renderCards(rebuild){var el=document.getElementById("v-cards");clear(el);if(rebuild!==false)fcBuild();
+ var sel=h("select",{id:"fc-scope","aria-label":"Which cards",onchange:function(){fc.scope=this.value;renderCards()}});
+ SCOPES.forEach(function(o){var op=h("option",{value:o[0],text:o[1]});if(o[0]===fc.scope)op.selected=true;sel.appendChild(op)});
+ el.appendChild(h("div",{class:"row sp"},sel,h("span",{class:"muted mono",text:fc.queue.length?Math.min(fc.i+1,fc.queue.length)+" / "+fc.queue.length:"0 / 0"})));
+ if(!fc.queue.length||fc.i>=fc.queue.length){
+  el.appendChild(h("div",{class:"panel"},h("h2",{text:fc.queue.length?"Deck finished":"Nothing here yet"}),
+   h("p",{class:"muted",text:fc.queue.length?"You went through every card in this deck.":"Pick a different deck, or add terms in My terms."}),
+   h("div",{class:"row"},h("button",{class:"btn pri",text:"Study all terms",onclick:function(){fc.scope="all";renderCards()}}))));return}
+ var t=fc.queue[fc.i];
+ el.appendChild(h("div",{class:"progress"},h("i",{style:"width:"+(fc.i/fc.queue.length*100)+"%"})));
+ var card=h("button",{class:"card","aria-label":"Flip card",onclick:function(){fc.flip=!fc.flip;draw()}});
+ function draw(){clear(card);
+  if(!fc.flip){card.appendChild(h("div",null,h("div",{class:"lbl",text:t.cat||"Custom"}),h("div",{class:"term",text:t.term}),h("div",{class:"tip",text:"Say the definition out loud, then tap to flip"})))}
+  else{var back=h("div",{class:"back"},h("div",{class:"t",text:t.term}),h("div",{text:t.def}));
+   if(t.eq)back.appendChild(h("div",{class:"eq",text:t.eq}));if(t.how)back.appendChild(h("div",{text:t.how}));
+   if(t.hook)back.appendChild(h("div",{class:"hook",text:t.hook}));
+   var n=newsOf(t)[0];if(n)back.appendChild(newsQuote(n,true));card.appendChild(back)}
+  actions.hidden=!fc.flip}
+ var actions=h("div",{class:"row",hidden:"hidden"},
+  h("button",{class:"btn bad",text:"Missed it",onclick:function(){grade(t.id,false);fc.i++;fc.flip=false;renderCards(false);renderStats()}}),
+  h("button",{class:"btn pri",text:"Got it",onclick:function(){grade(t.id,true);fc.i++;fc.flip=false;renderCards(false);renderStats()}}));
+ el.appendChild(card);el.appendChild(actions);draw()}
+
+/* ---------- quiz ---------- */
+var qz=null;
+function renderQuizStart(){var el=document.getElementById("v-quiz");clear(el);
+ if(qz&&qz.i<qz.qs.length){renderQ();return}
+ var done=qz&&qz.i>=qz.qs.length;
+ el.appendChild(h("div",{class:"panel"},h("h2",{text:done?"Score: "+qz.score+" / "+qz.qs.length:"Ten-question quiz"}),
+  h("p",{class:"muted",text:"Questions mix definitions, formulas and real headlines. Match each to the right term. Results feed your review schedule."}),
+  h("button",{class:"btn pri",text:done?"Play again":"Start quiz",onclick:startQuiz})))}
+function startQuiz(){var all=terms();if(all.length<4){toast("Need at least 4 terms");return}
+ var qs=shuffle(all).slice(0,Math.min(10,all.length)).map(function(t){
+  var types=["def"],news=newsOf(t);if(t.eq)types.push("eq","eq");if(news.length)types.push("news","news");
+  var type=types[Math.floor(Math.random()*types.length)];
+  var others=shuffle(all.filter(function(o){return o.id!==t.id})).slice(0,3);
+  return {t:t,type:type,n:type==="news"?news[Math.floor(Math.random()*news.length)]:null,opts:shuffle(others.concat([t]))}});
+ qz={qs:qs,i:0,score:0,picked:null};renderQ()}
+function renderQ(){var el=document.getElementById("v-quiz");clear(el);var q=qz.qs[qz.i];
+ var panel=h("div",{class:"panel form"},h("div",{class:"row sp"},h("span",{class:"lbl",text:"Question "+(qz.i+1)+" of "+qz.qs.length}),h("span",{class:"mono muted",text:qz.score+" correct"})),
+  h("div",{class:"progress"},h("i",{style:"width:"+(qz.i/qz.qs.length*100)+"%"})));
+ if(q.type==="news"){panel.appendChild(h("h2",{text:"Which concept does this headline connect to?"}));
+  panel.appendChild(h("blockquote",null,h("div",{class:"src",text:fmtDate(q.n.date)+(q.n.src?" · "+q.n.src:"")}),h("div",{text:q.n.text})))}
+ else if(q.type==="eq"){panel.appendChild(h("h2",{text:"Which term uses this formula or rule?"}));panel.appendChild(h("blockquote",{class:"eqq",text:q.t.eq}))}
+ else{panel.appendChild(h("h2",{text:"Which term is this?"}));panel.appendChild(h("blockquote",{text:q.t.def}))}
+ var opts=h("div",{class:"opts"}),fb=h("div");
+ q.opts.forEach(function(o){var b=h("button",{class:"opt",text:o.term,onclick:function(){
+   if(qz.picked)return;qz.picked=o.id;var ok=o.id===q.t.id;if(ok)qz.score++;grade(q.t.id,ok);
+   opts.querySelectorAll("button").forEach(function(x){x.disabled=true;if(x.textContent===q.t.term)x.classList.add("ok");else if(x===b)x.classList.add("no")});
+   fb.appendChild(defBox(q.t));if(q.n&&q.n.tie)fb.appendChild(h("p",{class:"tie",text:"Connection: "+q.n.tie}));
+   fb.appendChild(h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"btn pri",text:qz.i+1<qz.qs.length?"Next":"See score",onclick:function(){qz.i++;qz.picked=null;renderQuizStart();renderStats()}})))}});
+  opts.appendChild(b)});
+ panel.appendChild(opts);panel.appendChild(fb);el.appendChild(panel)}
+
+/* ---------- my terms ---------- */
+var editing=null;
+function renderMine(){var el=document.getElementById("v-mine");clear(el);var ed=editing?custom.find(function(c){return c.id===editing}):null;
+ function f(id,label,val,area){var inp=area?h("textarea",{id:id}):h("input",{type:"text",id:id,autocomplete:"off"});inp.value=val||"";return {wrap:h("label",{for:id},label,inp),inp:inp}}
+ var fT=f("f-term","Term *",ed&&ed.term),fC=f("f-cat","Category (optional)",ed&&ed.cat),fD=f("f-def","Definition *",ed&&ed.def,true),
+     fH=f("f-hook","Memory hook (optional)",ed&&ed.hook),fE=f("f-ex","Real-world example or headline (optional)",ed&&newsOf(ed)[0]&&newsOf(ed)[0].text,true);
+ var form=h("form",{class:"panel form",onsubmit:function(e){e.preventDefault();
+   var term=fT.inp.value.trim(),def=fD.inp.value.trim();if(!term||!def){toast("Add a term and a definition");return}
+   var ex=fE.inp.value.trim(),obj={id:ed?ed.id:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),term:term,cat:fC.inp.value.trim()||"Custom",def:def,hook:fH.inp.value.trim(),news:ex?[{date:"",src:"Your example",text:ex}]:[]};
+   if(ed)custom[custom.indexOf(ed)]=obj;else custom.push(obj);saveCustom();editing=null;toast(ed?"Term updated":"Term added");renderMine();renderStats()}},
+  h("h2",{text:ed?"Edit term":"Add a term"}),fT.wrap,h("div",{class:"grid2"},fC.wrap,fH.wrap),fD.wrap,fE.wrap,
+  h("div",{class:"row"},h("button",{class:"btn pri",type:"submit",text:ed?"Save changes":"Add term"}),ed?h("button",{class:"btn",type:"button",text:"Cancel",onclick:function(){editing=null;renderMine()}}):null));
+ el.appendChild(form);
+ var bulk=h("textarea",{id:"bulk",placeholder:"One term per line:\nTerm | Definition | Example (optional)"});
+ el.appendChild(h("div",{class:"panel form"},h("h2",{text:"Paste a list"}),h("p",{class:"muted",text:"Import many terms at once, or paste a list a classmate shared. Use a vertical bar between fields."}),bulk,
+  h("div",{class:"row"},h("button",{class:"btn pri",text:"Import",onclick:function(){var n=0;
+    bulk.value.split(/\n+/).forEach(function(line){var p=line.split("|").map(function(s){return s.trim()});if(p.length<2||!p[0]||!p[1])return;
+     custom.push({id:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),term:p[0],cat:"Custom",def:p[1],hook:"",news:p[2]?[{date:"",src:"Your example",text:p[2]}]:[]});n++});
+    if(n){saveCustom();bulk.value="";toast(n+" term"+(n>1?"s":"")+" imported");renderMine();renderStats()}else toast("No valid lines found. Use: Term | Definition")}}),
+   h("button",{class:"btn",text:"Copy my terms",onclick:function(){var txt=custom.map(function(c){return [c.term,c.def,newsOf(c)[0]?newsOf(c)[0].text:""].join(" | ").replace(/ \| $/,"")}).join("\n");
+    if(!txt){toast("Nothing to copy yet");return}
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){toast("Copied")},function(){bulk.value=txt;bulk.select();toast("Select and copy the text")})}}))));
+ var list=h("div",{class:"mine"});el.appendChild(h("h2",{text:"Your terms ("+custom.length+")"}));
+ if(!custom.length)list.appendChild(h("p",{class:"muted",text:"None yet. Terms you add join flashcards, quizzes and the audio player."}));
+ custom.forEach(function(c){list.appendChild(h("div",{class:"it"},h("b",{text:c.term}),h("span",{class:"muted",text:c.def}),
+  h("div",{class:"row"},h("button",{class:"btn",text:"Edit",onclick:function(){editing=c.id;renderMine();window.scrollTo(0,0)}}),
+   h("button",{class:"btn bad",text:"Delete",onclick:function(){custom=custom.filter(function(x){return x.id!==c.id});delete prog[c.id];saveCustom();saveProg();renderMine();renderStats()}}))))});
+ el.appendChild(list)}
+
+/* ---------- audio ---------- */
+var synth=window.speechSynthesis, hasTTS=!!(synth&&window.SpeechSynthesisUtterance);
+var ACR={NPV:"N P V",MIRR:"M I R R",IRR:"I R R",AAR:"A A R",CFFA:"C F F A",OCF:"O C F",EBIT:"ee bit",NWC:"N W C",MACRS:"makers",PI:"P I",PV:"present value",WTI:"W T I"};
+function speakable(s){return String(s).replace(/\bvs\./gi,"versus").replace(/−/g," minus ").replace(/×/g," times ").replace(/ \/ /g," divided by ")
+ .replace(/ = /g," equals ").replace(/ \+ /g," plus ").replace(/ > /g," is greater than ").replace(/ < /g," is less than ").replace(/·/g,",").replace(/\n+/g,". ").replace(/[()]/g," ")
+ .replace(/\b(NPV|MIRR|IRR|AAR|CFFA|OCF|EBIT|NWC|MACRS|PI|PV|WTI)(s?)\b/g,function(m,a,b){return ACR[a]+(b||"")}).replace(/\bbps?\b/g,"basis points").replace(/:\s*\./g,":").replace(/\.\s*\./g,".").replace(/\s+/g," ").trim()}
+function termSpeech(t){var base=t.term.replace(/\s*\(.*?\)\s*/g," ").trim(),p=t.term.match(/\((.*?)\)/);return p?base+", "+p[1]:base}
+function sentences(s){return s.replace(/([.!?])\s+/g,"$1\u0001").split("\u0001").filter(Boolean)}
+function longDate(iso){if(!iso)return"";return new Date(iso+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}
+function voiceRank(v){var n=v.name,s=0;
+ if(/natural|neural/i.test(n))s+=60;if(/premium|enhanced/i.test(n))s+=50;if(/siri/i.test(n))s+=40;if(/online/i.test(n))s+=15;
+ if(/aria|jenny|guy|davis|emma|ava|andrew/i.test(n))s+=25;if(/google/i.test(n))s+=22;if(/samantha|allison|evan|nathan|zoe|serena|karen|daniel/i.test(n))s+=12;
+ if(/compact|espeak|novelty|whisper|bells|boing|trinoids|zarvox/i.test(n))s-=80;if(/^en-US/i.test(v.lang))s+=5;return s}
+function enVoices(){return (hasTTS?synth.getVoices():[]).filter(function(v){return /^en/i.test(v.lang)}).sort(function(a,b){return voiceRank(b)-voiceRank(a)})}
+
+var audio=(function(){
+ var segs=[],si=0,run=0,playing=false,timer=null,list=[],ui={},
+  opts={mode:"learn",scope:"all",rate:store.get("tt.rate",0.95),gap:6,loop:false,shuffle:false,voice:store.get("tt.voice",""),news:true};
+ var FIRST="Let's start with",INTRO=["Next up:","Here's another one.","Now,","Okay, moving on to","Let's look at"];
+ function pickVoice(){var vs=enVoices();if(opts.voice){var f=vs.find(function(x){return x.name===opts.voice});if(f)return f}return vs[0]||null}
+ function para(out,ti,label,show,text,tail){var ss=sentences(speakable(text));
+  ss.forEach(function(s,k){out.push({ti:ti,label:label,show:show,text:s});if(k<ss.length-1)out.push({ti:ti,label:label,pause:240,quiet:true})});
+  out.push({ti:ti,label:label,pause:tail||480,quiet:true})}
+ function build(){list=scopePool(opts.scope);if(opts.shuffle)list=shuffle(list);segs=[];
+  list.forEach(function(t,ti){var m=opts.mode,ch=(t.cat||"").match(/^Ch (\d)/);
+   para(segs,ti,"Term",t.term,(ti===0?FIRST:INTRO[ti%INTRO.length])+" "+termSpeech(t)+"."+(ch?" From chapter "+ch[1]+".":""),700);
+   if(m==="recall")segs.push({ti:ti,label:"Your turn",show:"Say the definition out loud before it plays.",pause:opts.gap*1000});
+   para(segs,ti,"Definition",t.def,(m==="learn"?"In plain words: ":"Here's the answer. ")+t.def);
+   if(t.eq)para(segs,ti,"Formula",t.eq,"The formula, or rule: "+(t.eqSay||t.eq));
+   if(t.how)para(segs,ti,"How to compute",t.how,t.how);
+   if(t.hook)para(segs,ti,"Memory hook",t.hook,"To remember it: "+t.hook);
+   var n=newsOf(t)[0];
+   if(m==="learn"&&opts.news&&n)para(segs,ti,"In the news",n.text+(n.tie?" "+n.tie:""),"Real-world link"+(n.src?", from "+n.src:"")+(n.date?", "+longDate(n.date):"")+". "+n.text+(n.tie?" Here's the connection. "+n.tie:""));
+   segs.push({ti:ti,label:"",pause:900,quiet:true})})}
+ function draw(){if(!ui.now)return;var s=segs[si],t=s?list[s.ti]:null;clear(ui.now);
+  if(!t){ui.now.appendChild(h("div",{class:"muted",text:list.length?"Press Play to start.":"No terms in this playlist. Try a different set."}));return}
+  ui.now.appendChild(h("div",{class:"lbl",text:"Term "+(s.ti+1)+" of "+list.length+(s.label?" · "+s.label:"")}));
+  ui.now.appendChild(h("div",{class:"big",text:t.term}));
+  if(s.show&&s.label!=="Term")ui.now.appendChild(h("div",{class:"txt"+(s.label==="Formula"?" eq":""),text:s.show}));
+  if(ui.queue)ui.queue.querySelectorAll("button").forEach(function(b,i){b.classList.toggle("cur",i===s.ti)});
+  if(ui.play)ui.play.textContent=playing?"Pause":(si>0?"Resume":"Play")}
+ function utter(text,onend,onerr){var u=new SpeechSynthesisUtterance(text),v=pickVoice();u.rate=opts.rate;u.pitch=1;if(v){u.voice=v;u.lang=v.lang}u.onend=onend;u.onerror=onerr;synth.speak(u)}
+ function step(r){if(r!==run||!playing)return;
+  if(si>=segs.length){if(opts.loop&&segs.length){si=0}else{playing=false;si=0;draw();return}}
+  var s=segs[si];if(!s.quiet)draw();
+  if(s.pause){timer=setTimeout(function(){if(r!==run)return;si++;step(r)},s.pause);return}
+  utter(s.text,function(){if(r!==run)return;si++;step(r)},function(e){if(r!==run)return;if(e&&(e.error==="canceled"||e.error==="interrupted"))return;si++;step(r)})}
+ function halt(){run++;clearTimeout(timer);if(hasTTS)synth.cancel()}
+ return {
+  opts:opts,ui:ui,
+  set:function(k,v){opts[k]=v;if(k==="rate")store.set("tt.rate",v);if(k==="voice")store.set("tt.voice",v)},
+  rebuild:function(){halt();playing=false;si=0;build();draw();if(ui.queue){clear(ui.queue);list.forEach(function(t,i){ui.queue.appendChild(h("button",{text:t.term,onclick:function(){audio.jump(i)}}))})}},
+  toggle:function(){if(!hasTTS)return;if(playing){this.pause()}else{if(!segs.length)this.rebuild();if(!segs.length)return;playing=true;halt();run++;step(run)}},
+  pause:function(quiet){var was=playing;playing=false;halt();if(!quiet||was)draw()},
+  jump:function(ti){if(!hasTTS)return;ti=Math.max(0,Math.min(ti,list.length-1));halt();si=segs.findIndex(function(s){return s.ti===ti});if(si<0)si=0;playing=true;run++;step(run)},
+  skip:function(d){var s=segs[si];this.jump((s?s.ti:0)+d)},
+  test:function(){if(!hasTTS)return;halt();playing=false;utter("Net present value is the dollar value a project adds to the firm. If it's positive, you accept the project.",null,null)}}})();
+
+function renderListen(){var el=document.getElementById("v-listen");clear(el);
+ if(!hasTTS){el.appendChild(h("div",{class:"panel"},h("h2",{text:"Audio isn't available in this browser"}),h("p",{class:"muted",text:"This browser doesn't offer speech playback. Try Chrome, Edge or Safari."})));return}
+ var o=audio.opts,ui=audio.ui;
+ ui.now=h("div",{class:"now","aria-live":"polite"});
+ ui.play=h("button",{class:"btn pri",text:"Play",onclick:function(){audio.toggle()}});
+ el.appendChild(h("div",{class:"panel"},ui.now,h("div",{class:"row",style:"margin-top:14px"},
+  h("button",{class:"btn",text:"Previous",onclick:function(){audio.skip(-1)}}),ui.play,h("button",{class:"btn",text:"Next",onclick:function(){audio.skip(1)}}))));
+ function sel(id,label,items,key,parse,rebuild){var s=h("select",{id:id,onchange:function(){audio.set(key,parse?parse(this.value):this.value);if(rebuild!==false)audio.rebuild()}});
+  items.forEach(function(i){var op=h("option",{value:i[0],text:i[1]});if(String(i[0])===String(o[key]))op.selected=true;s.appendChild(op)});return h("label",{for:id},label,s)}
+ function chk(id,label,key){var c=h("input",{type:"checkbox",id:id,onchange:function(){audio.set(key,this.checked);audio.rebuild()}});c.checked=!!o[key];return h("label",{for:id,style:"display:flex;gap:8px;align-items:center"},c,label)}
+ var voiceSel=h("select",{id:"a-voice",onchange:function(){audio.set("voice",this.value)}});
+ function fillVoices(){clear(voiceSel);voiceSel.appendChild(h("option",{value:"",text:"Best available (automatic)"}));
+  enVoices().forEach(function(v,i){var op=h("option",{value:v.name,text:(voiceRank(v)>=40?"★ ":"")+v.name+" ("+v.lang+")"});if(v.name===o.voice)op.selected=true;voiceSel.appendChild(op)})}
+ fillVoices();synth.onvoiceschanged=fillVoices;
+ el.appendChild(h("div",{class:"panel form"},h("h2",{text:"Playlist"}),
+  h("div",{class:"grid2"},
+   sel("a-mode","Style",[["learn","Learn: term, meaning, formula, hook, headline"],["recall","Recall: pause so you can answer first"]],"mode"),
+   sel("a-scope","Terms",SCOPES,"scope"),
+   sel("a-rate","Speed",[[0.85,"Slow"],[0.95,"Natural"],[1.1,"Brisk"],[1.3,"Fast"]],"rate",parseFloat,false),
+   sel("a-gap","Recall pause",[[4,"4 seconds"],[6,"6 seconds"],[10,"10 seconds"]],"gap",parseInt)),
+  h("div",{class:"row"},chk("a-shuf","Shuffle","shuffle"),chk("a-loop","Repeat","loop"),chk("a-news","Read headlines (Learn)","news"))));
+ el.appendChild(h("div",{class:"panel form"},h("h2",{text:"Voice"}),
+  h("label",{for:"a-voice"},"Choose a voice",voiceSel),
+  h("div",{class:"row"},h("button",{class:"btn",text:"Hear a sample",onclick:function(){audio.test()}})),
+  h("p",{class:"muted",text:"The page picks the most natural voice your device has. Voices marked with a star are the best ones found. For the most human sound: in Microsoft Edge, choose a voice with \"Natural\" in its name. On iPhone, iPad or Mac, download an Enhanced or Premium voice under Settings > Accessibility > Spoken Content > Voices. In Chrome, \"Google US English\" is the best option."})));
+ ui.queue=h("div",{class:"queue"});
+ el.appendChild(h("div",{class:"panel"},h("div",{class:"lbl",text:"Queue · tap to jump"}),h("div",{style:"height:8px"}),ui.queue));
+ audio.rebuild()}
+
+/* ---------- boot ---------- */
+(function(){var t=location.hash.slice(1);show(TABS.indexOf(t)>=0?t:"news")})();
+</script>
+
+</body></html>
