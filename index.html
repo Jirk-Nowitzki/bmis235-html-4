@@ -1,8 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Study Buddy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -109,11 +105,13 @@ textarea{min-height:84px;resize:vertical}
 .queue button.cur{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:.9rem;z-index:20}
 .foot{color:var(--muted);font-size:.85rem}
+.how{margin:0;padding:10px 14px;background:var(--accent-soft);border-radius:8px;font-weight:500}
+.how b{color:var(--accent)}
+.reflect{display:grid;gap:14px}
+.reflect div p{margin:4px 0 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
-</head>
-<body>
 <div class="tape" aria-label="Market snapshot from Nov 13, 2026">
   <div class="wrap">
     <span><b>S&amp;P 500</b><span class="dn">▼ −0.4%</span></span>
@@ -139,6 +137,7 @@ textarea{min-height:84px;resize:vertical}
   </nav>
 
   <main>
+    <p class="how" id="how"></p>
     <div class="stats" id="stats"></div>
     <section id="v-news" class="feed" hidden></section>
     <section id="v-cards" hidden></section>
@@ -211,6 +210,8 @@ var TABS=["news","cards","quiz","listen","mine"], current="news";
 function show(tab){if(TABS.indexOf(tab)<0)tab="news";current=tab;
  TABS.forEach(function(t){document.getElementById("v-"+t).hidden=t!==tab});
  document.querySelectorAll("nav.tabs button").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.tab===tab))});
+ var TIPS={news:"Seeing a concept in a real headline gives it a story, so it sticks better than a definition alone.",cards:"Recalling the answer before you flip the card builds memory far better than rereading, and cards you miss come back sooner.",quiz:"Testing yourself on definitions, formulas and headlines shows what you actually know and what to review.",listen:"Hearing the terms while you walk, commute or do chores gives you a second way to learn besides reading.",mine:"Adding terms from your own classes, work or life makes the deck about exactly what you need to learn."};
+ var how=document.getElementById("how");clear(how);how.appendChild(h("b",{text:"How this helps: "}));how.appendChild(document.createTextNode(TIPS[tab]));
  if(tab!=="listen")audio.pause(true);
  ({news:renderNews,cards:renderCards,quiz:renderQuizStart,listen:renderListen,mine:renderMine})[tab]();renderStats()}
 document.querySelectorAll("nav.tabs button").forEach(function(b){b.addEventListener("click",function(){location.hash=b.dataset.tab;show(b.dataset.tab)})});
@@ -415,11 +416,14 @@ function renderListen(){var el=document.getElementById("v-listen");clear(el);
   h("p",{class:"muted",text:"The page picks the most natural voice your device has. Voices marked with a star are the best ones found. For the most human sound: in Microsoft Edge, choose a voice with \"Natural\" in its name. On iPhone, iPad or Mac, download an Enhanced or Premium voice under Settings > Accessibility > Spoken Content > Voices. In Chrome, \"Google US English\" is the best option."})));
  ui.queue=h("div",{class:"queue"});
  el.appendChild(h("div",{class:"panel"},h("div",{class:"lbl",text:"Queue · tap to jump"}),h("div",{style:"height:8px"}),ui.queue));
+ var RF=[["How I used it","I used to to add another layer of learning while I'm doing other tasks"],["Did it fix the problem? How do I know","I caught my self looking back at a chore I had done to remember a flash card I was testing myself on for accounting"],["Tested by Kyle, and what I changed","Added different voices due to repetition fatigue"],["What I decided vs what AI built","Added 3 other voices that help switch it up"]];
+ var rf=h("div",{class:"panel reflect"},h("h2",{text:"Did it work?"}));
+ RF.forEach(function(r){rf.appendChild(h("div",null,h("div",{class:"lbl",text:r[0]}),h("p",{text:r[1]})))});
+ el.appendChild(rf);
  audio.rebuild()}
 
 /* ---------- boot ---------- */
 (function(){var t=location.hash.slice(1);show(TABS.indexOf(t)>=0?t:"news")})();
 </script>
-</body>
-</html>
 
+</body></html>
